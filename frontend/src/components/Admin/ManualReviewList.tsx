@@ -8,7 +8,7 @@ interface ManualReviewListProps {
   reviews: ManualReviewItem[];
   isLoading?: boolean;
   onReviewSelect: (review: ManualReviewItem) => void;
-  reviewType?: 'manual' | 'ai-approved' | 'ai-rejected';
+  reviewType?: 'manual' | 'ai-approved' | 'ai-rejected' | 'manual-history';
 }
 
 export const ManualReviewList: React.FC<ManualReviewListProps> = ({
@@ -30,6 +30,7 @@ export const ManualReviewList: React.FC<ManualReviewListProps> = ({
       'manual': { title: 'No pending reviews', description: 'All return requests have been reviewed.' },
       'ai-approved': { title: 'No AI-approved returns', description: 'No returns have been approved by AI yet.' },
       'ai-rejected': { title: 'No AI-rejected returns', description: 'No returns have been rejected by AI yet.' },
+      'manual-history': { title: 'No manual review history', description: 'No returns have been manually reviewed yet.' },
     };
     const message = emptyMessages[reviewType];
     return (

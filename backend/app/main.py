@@ -168,6 +168,30 @@ async def get_return_by_order_id(
     return_obj.order = db.query(Order).filter(Order.order_id == order_id).first()
     return return_obj
 
+@app.get("/api/user/all-returns", response_model=List[ReturnWithOrder])
+async def get_all_user_returns(
+    db: Session = Depends(get_db)
+):
+    """
+    Get all return requests for the user with order details.
+    
+    Args:
+        db: Database session
+    """
+    # In a real app, this would filter by customer_id from auth token
+    # For now, we'll get all returns for the default user
+    returns = db.query(Return).order_by(Return.created_at.desc()).all()
+    
+    # Attach order details to each return
+    result = []
+    for return_obj in returns:
+        order = db.query(Order).filter(Order.order_id == return_obj.order_id).first()
+        return_with_order = ReturnWithOrder.model_validate(return_obj)
+        return_with_order.order = order
+        result.append(return_with_order)
+    
+    return result
+
 @app.get("/api/admin/manual-reviews", response_model=List[ManualReviewItem])
 async def get_manual_reviews(
     db: Session = Depends(get_db)
@@ -275,6 +299,39 @@ async def get_ai_decision_detail(
     """
     try:
         return AdminService.get_ai_decision_detail(db, return_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+
+@app.get("/api/admin/manual-review-history", response_model=List[ManualReviewItem])
+async def get_manual_review_history(
+    db: Session = Depends(get_db)
+):
+    """
+    Get all return requests that have been manually reviewed (completed reviews).
+    
+    Args:
+        db: Database session
+    """
+    return AdminService.get_manual_review_history(db)
+
+
+@app.get("/api/admin/manual-review-history/{return_id}", response_model=ManualReviewDetail)
+async def get_manual_review_history_detail(
+    return_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Get full details of a manually reviewed return request (for history view).
+    
+    Args:
+        return_id: Return request ID
+        db: Database session
+    """
+    try:
+        return AdminService.get_manual_review_detail(db, return_id)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

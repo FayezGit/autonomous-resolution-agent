@@ -3,11 +3,13 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { LandingPage } from './routes/LandingPage';
 import { UserDashboard } from './routes/UserDashboard';
 import { UserOrders } from './routes/UserOrders';
+import { UserReturns } from './routes/UserReturns';
 import { ReturnRequestForm } from './routes/ReturnRequestForm';
 import { UserReturnDetails } from './routes/UserReturnDetails';
 import { AdminDashboard } from './routes/AdminDashboard';
 import { AdminReviewDetail } from './routes/AdminReviewDetail';
 import { AdminAiDecisionDetail } from './routes/AdminAiDecisionDetail';
+import { AdminManualHistoryDetail } from './routes/AdminManualHistoryDetail';
 
 const router = createBrowserRouter([
   {
@@ -21,6 +23,10 @@ const router = createBrowserRouter([
   {
     path: '/user/orders',
     element: <UserOrders />,
+  },
+  {
+    path: '/user/returns',
+    element: <UserReturns />,
   },
   {
     path: '/user/orders/:orderId/return',
@@ -41,6 +47,10 @@ const router = createBrowserRouter([
   {
     path: '/admin/ai-decisions/:returnId',
     element: <AdminAiDecisionDetail />,
+  },
+  {
+    path: '/admin/manual-history/:returnId',
+    element: <AdminManualHistoryDetail />,
   },
 ]);
 

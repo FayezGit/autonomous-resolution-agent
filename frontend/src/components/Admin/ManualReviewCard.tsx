@@ -8,7 +8,7 @@ import { ManualReviewItem } from '../../api/adminApi';
 interface ManualReviewCardProps {
   review: ManualReviewItem;
   onSelect: (review: ManualReviewItem) => void;
-  reviewType?: 'manual' | 'ai-approved' | 'ai-rejected';
+  reviewType?: 'manual' | 'ai-approved' | 'ai-rejected' | 'manual-history';
 }
 
 export const ManualReviewCard: React.FC<ManualReviewCardProps> = ({ review, onSelect, reviewType = 'manual' }) => {
@@ -17,23 +17,12 @@ export const ManualReviewCard: React.FC<ManualReviewCardProps> = ({ review, onSe
     ? `${review.description.substring(0, 100)}...`
     : review.description;
 
-  const getStatus = () => {
-    switch (reviewType) {
-      case 'manual':
-        return 'MANUAL_REVIEW_PENDING';
-      case 'ai-approved':
-        return 'RETURN_APPROVED';
-      case 'ai-rejected':
-        return 'RETURN_REJECTED';
-      default:
-        return 'MANUAL_REVIEW_PENDING';
-    }
-  };
-
   const getButtonText = () => {
     switch (reviewType) {
       case 'manual':
         return 'Review';
+      case 'manual-history':
+        return 'View Details';
       case 'ai-approved':
       case 'ai-rejected':
         return 'View Details';
@@ -48,7 +37,7 @@ export const ManualReviewCard: React.FC<ManualReviewCardProps> = ({ review, onSe
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
             <h3 className="text-lg font-semibold">{review.product_name}</h3>
-            <StatusBadge status={getStatus()} size="sm" />
+            <StatusBadge status={review.status} size="sm" />
           </div>
           <div className="space-y-1 text-sm text-white/70 mb-3">
             <p>Order ID: <span className="text-white">{review.order_id}</span></p>

@@ -116,6 +116,7 @@ class ManualReviewItem(BaseModel):
     product_category: str
     damage_type: str
     description: str
+    status: str
     created_at: datetime
 
     class Config:

@@ -9,23 +9,27 @@ interface AiDecisionSummaryProps {
 }
 
 export const AiDecisionSummary: React.FC<AiDecisionSummaryProps> = ({ returnData }) => {
-  const isManualReview = returnData.status.includes('MANUAL_REVIEW') || returnData.status.includes('PENDING');
+  const isManualReviewPending = returnData.status.includes('MANUAL_REVIEW_PENDING') || 
+                                 (returnData.status.includes('PENDING') && !returnData.admin_decision);
   const isApproved = returnData.status.includes('APPROVED');
   const isRejected = returnData.status.includes('REJECTED');
-  const hasAdminDecision = returnData.admin_decision !== null;
+  const hasAdminDecision = returnData.admin_decision !== null && returnData.admin_decision !== undefined;
   const hasAiDecision = returnData.ai_decision !== null && returnData.ai_decision !== undefined;
+  const isManuallyReviewed = returnData.status.includes('APPROVED_MANUAL') || returnData.status.includes('REJECTED_MANUAL');
 
   const getIcon = () => {
-    if (isManualReview) return <Clock className="w-8 h-8 text-yellow-400" />;
+    if (isManualReviewPending) return <Clock className="w-8 h-8 text-yellow-400" />;
     if (isApproved) return <CheckCircle className="w-8 h-8 text-green-400" />;
     if (isRejected) return <XCircle className="w-8 h-8 text-red-400" />;
     return <Clock className="w-8 h-8 text-white/60" />;
   };
 
   const getTitle = () => {
-    if (isManualReview) return 'Under Manual Review';
-    if (isApproved) return hasAdminDecision ? 'Return Approved (Manual Review)' : 'Return Approved';
-    if (isRejected) return hasAdminDecision ? 'Return Rejected (Manual Review)' : 'Return Rejected';
+    if (isManualReviewPending) return 'Under Manual Review';
+    if (isApproved && hasAdminDecision) return 'Return Approved by Admin';
+    if (isRejected && hasAdminDecision) return 'Return Rejected by Admin';
+    if (isApproved) return 'Return Approved';
+    if (isRejected) return 'Return Rejected';
     return 'Processing';
   };
 
@@ -54,8 +58,22 @@ export const AiDecisionSummary: React.FC<AiDecisionSummaryProps> = ({ returnData
           </div>
         </div>
 
-        {/* AI Decision (if available) */}
-        {hasAiDecision && (
+        {/* Admin Decision (if available) - Show this first if present */}
+        {hasAdminDecision && (
+          <div className="p-4 glass rounded-lg border border-purple-500/40">
+            <h4 className="text-sm font-semibold mb-2 text-purple-300">Admin Decision</h4>
+            <p className="text-lg font-bold text-white">
+              {returnData.admin_decision === 'APPROVED' ? (
+                <span className="text-green-400">✓ APPROVED</span>
+              ) : (
+                <span className="text-red-400">✗ REJECTED</span>
+              )}
+            </p>
+          </div>
+        )}
+
+        {/* AI Decision (if available and no admin decision) */}
+        {hasAiDecision && !hasAdminDecision && (
           <div className="p-4 glass rounded-lg border border-white/20">
             <h4 className="text-sm font-semibold mb-2 text-white/70">AI Decision</h4>
             <p className="text-lg font-bold text-white">
@@ -64,8 +82,16 @@ export const AiDecisionSummary: React.FC<AiDecisionSummaryProps> = ({ returnData
           </div>
         )}
 
-        {/* AI Confidence Score */}
-        {!isManualReview && returnData.ai_confidence !== null && returnData.ai_confidence !== undefined && (
+        {/* Admin Note - Show prominently if present */}
+        {returnData.admin_note && (
+          <div className="p-4 glass rounded-lg border border-purple-500/40">
+            <h4 className="text-sm font-semibold mb-2 text-purple-300">Admin Review Note</h4>
+            <p className="text-white/90 leading-relaxed">{returnData.admin_note}</p>
+          </div>
+        )}
+
+        {/* AI Confidence Score - Only show if no admin decision */}
+        {!hasAdminDecision && !isManualReviewPending && returnData.ai_confidence !== null && returnData.ai_confidence !== undefined && (
           <div className="p-4 glass rounded-lg">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-white/70">AI Confidence Score</span>
@@ -116,16 +142,29 @@ export const AiDecisionSummary: React.FC<AiDecisionSummaryProps> = ({ returnData
           </div>
         )}
 
-        {/* AI Analysis & Communication */}
-        {returnData.ai_reason && (
+        {/* AI Analysis & Communication - Only show if no admin decision */}
+        {returnData.ai_reason && !hasAdminDecision && (
           <div className="p-4 glass rounded-lg border border-white/20">
             <h4 className="text-sm font-semibold mb-2 text-white">AI Analysis & Communication</h4>
             <p className="text-white/90 leading-relaxed whitespace-pre-wrap">{returnData.ai_reason}</p>
           </div>
         )}
 
-        {/* Show if no AI reason but has decision */}
-        {hasAiDecision && !returnData.ai_reason && (
+        {/* Show if has admin decision */}
+        {hasAdminDecision && (
+          <div className="p-4 glass rounded-lg border border-purple-500/40">
+            <h4 className="text-sm font-semibold mb-2 text-purple-300">Decision Status</h4>
+            <p className="text-white/90">
+              Your return request has been {returnData.admin_decision?.toLowerCase()} by our admin team.
+              {returnData.admin_decision === 'APPROVED'
+                ? ' You will receive return instructions via email shortly.'
+                : ' If you have questions about this decision, please contact our support team.'}
+            </p>
+          </div>
+        )}
+
+        {/* Show if no AI reason but has AI decision and no admin decision */}
+        {hasAiDecision && !returnData.ai_reason && !hasAdminDecision && (
           <div className="p-4 glass rounded-lg border border-white/20">
             <h4 className="text-sm font-semibold mb-2 text-white">Decision Status</h4>
             <p className="text-white/90">
@@ -140,7 +179,7 @@ export const AiDecisionSummary: React.FC<AiDecisionSummaryProps> = ({ returnData
         )}
 
         {/* Show message if no AI decision yet but processing */}
-        {!hasAiDecision && !isManualReview && (
+        {!hasAiDecision && !hasAdminDecision && !isManualReviewPending && (
           <div className="p-4 glass rounded-lg border border-yellow-500/30">
             <p className="text-white/80">
               Your return request is being processed by our AI system. Please check back in a moment.
@@ -148,14 +187,7 @@ export const AiDecisionSummary: React.FC<AiDecisionSummaryProps> = ({ returnData
           </div>
         )}
 
-        {returnData.admin_note && (
-          <div className="p-4 glass rounded-lg border border-yellow-500/30">
-            <h4 className="text-sm font-semibold mb-2 text-yellow-300">Admin Note</h4>
-            <p className="text-white/80">{returnData.admin_note}</p>
-          </div>
-        )}
-
-        {isManualReview && (
+        {isManualReviewPending && !hasAdminDecision && (
           <div className="p-4 glass rounded-lg border border-yellow-500/30">
             <p className="text-white/80">
               Your return request is under manual review. Our team will examine your case and get back to you soon.

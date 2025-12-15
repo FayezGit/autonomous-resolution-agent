@@ -74,5 +74,11 @@ export const userApi = {
     const response = await apiClient.get<ReturnWithOrder>(`/api/user/returns/${orderId}`);
     return response.data;
   },
+
+  // Get all returns for the user
+  getAllReturns: async (): Promise<ReturnWithOrder[]> => {
+    const response = await apiClient.get<ReturnWithOrder[]>('/api/user/all-returns');
+    return response.data;
+  },
 };
 

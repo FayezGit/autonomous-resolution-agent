@@ -8,6 +8,7 @@ export interface ManualReviewItem {
   product_category: string;
   damage_type: string;
   description: string;
+  status: string;
   created_at: string;
 }
 
@@ -64,6 +65,18 @@ export const adminApi = {
   // Get AI decision detail
   getAiDecisionDetail: async (returnId: number): Promise<ManualReviewDetail> => {
     const response = await apiClient.get<ManualReviewDetail>(`/api/admin/ai-decisions/${returnId}`);
+    return response.data;
+  },
+
+  // Get manual review history (completed reviews)
+  getManualReviewHistory: async (): Promise<ManualReviewItem[]> => {
+    const response = await apiClient.get<ManualReviewItem[]>('/api/admin/manual-review-history');
+    return response.data;
+  },
+
+  // Get manual review history detail
+  getManualReviewHistoryDetail: async (returnId: number): Promise<ManualReviewDetail> => {
+    const response = await apiClient.get<ManualReviewDetail>(`/api/admin/manual-review-history/${returnId}`);
     return response.data;
   },
 };
