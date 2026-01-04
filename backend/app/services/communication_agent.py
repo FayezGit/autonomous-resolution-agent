@@ -9,6 +9,20 @@ from openai import OpenAI
 from app.schemas import CommunicationAgentOutput, ResolutionAgentOutput
 from app.config import settings
 
+# Import OPIK tracking if available
+try:
+    from opik import track
+    from opik.integrations.openai import track_openai
+    OPIK_AVAILABLE = True
+except ImportError:
+    OPIK_AVAILABLE = False
+    def track(*args, **kwargs):
+        def decorator(func):
+            return func
+        return decorator
+    def track_openai(client):
+        return client  # No-op if OPIK not available
+
 logger = logging.getLogger(__name__)
 
 
@@ -24,12 +38,23 @@ class CommunicationAgent:
     
     @classmethod
     def _get_client(cls) -> Optional[OpenAI]:
-        """Get or create OpenAI client if API key is available."""
+        """Get or create OpenAI client with OPIK tracking if API key is available."""
         if cls._client is None:
             api_key = settings.openai_api_key
             if api_key and api_key.strip():
                 try:
-                    cls._client = OpenAI(api_key=api_key)
+                    # Create OpenAI client
+                    client = OpenAI(api_key=api_key)
+                    # Wrap with OPIK tracking for automatic token usage and LLM details
+                    if OPIK_AVAILABLE:
+                        try:
+                            cls._client = track_openai(client)
+                            logger.info("[CommunicationAgent] OpenAI client wrapped with OPIK tracking")
+                        except Exception as e:
+                            logger.warning(f"[CommunicationAgent] Failed to wrap OpenAI client with OPIK: {str(e)}")
+                            cls._client = client  # Fallback to unwrapped client
+                    else:
+                        cls._client = client
                 except Exception as e:
                     logger.error(f"Error initializing OpenAI client: {str(e)}")
                     return None
@@ -41,6 +66,7 @@ class CommunicationAgent:
         return settings.openai_api_key is not None and settings.openai_api_key.strip() != ""
     
     @staticmethod
+    @track(name="communication_agent_generate", type="llm", project_name=settings.opik_project_name if OPIK_AVAILABLE else None, flush=True)
     def generate_message(
         resolution_output: ResolutionAgentOutput = None,
         admin_decision: str = None,

@@ -10,6 +10,20 @@ from openai import OpenAI
 from app.schemas import VisionAgentOutput
 from app.config import settings
 
+# Import OPIK tracking if available
+try:
+    from opik import track
+    from opik.integrations.openai import track_openai
+    OPIK_AVAILABLE = True
+except ImportError:
+    OPIK_AVAILABLE = False
+    def track(*args, **kwargs):
+        def decorator(func):
+            return func
+        return decorator
+    def track_openai(client):
+        return client  # No-op if OPIK not available
+
 logger = logging.getLogger(__name__)
 
 
@@ -25,7 +39,7 @@ class VisionAgent:
     
     @classmethod
     def _get_client(cls) -> OpenAI:
-        """Get or create OpenAI client."""
+        """Get or create OpenAI client with OPIK tracking."""
         if cls._client is None:
             api_key = settings.openai_api_key
             if not api_key:
@@ -33,7 +47,18 @@ class VisionAgent:
                     "OpenAI API key not found. Please set OPENAI_API_KEY environment variable "
                     "or add it to .env file"
                 )
-            cls._client = OpenAI(api_key=api_key)
+            # Create OpenAI client
+            client = OpenAI(api_key=api_key)
+            # Wrap with OPIK tracking for automatic token usage and LLM details
+            if OPIK_AVAILABLE:
+                try:
+                    cls._client = track_openai(client)
+                    logger.info("[VisionAgent] OpenAI client wrapped with OPIK tracking")
+                except Exception as e:
+                    logger.warning(f"[VisionAgent] Failed to wrap OpenAI client with OPIK: {str(e)}")
+                    cls._client = client  # Fallback to unwrapped client
+            else:
+                cls._client = client
         return cls._client
     
     @classmethod
@@ -42,6 +67,7 @@ class VisionAgent:
         return settings.openai_api_key is not None and settings.openai_api_key.strip() != ""
     
     @staticmethod
+    @track(name="vision_agent_analyze", type="llm", project_name=settings.opik_project_name if OPIK_AVAILABLE else None, flush=True)
     def analyze_defect(
         description: str,
         damage_type: str,

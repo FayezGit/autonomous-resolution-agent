@@ -20,6 +20,7 @@ from app.services.returns_service import ReturnsService
 from app.services.admin_service import AdminService
 from app.models import Order, Return
 from app.mock_data import seed_all
+from app.config import settings
 
 # Configure logging
 logging.basicConfig(
@@ -47,6 +48,25 @@ async def startup_event():
     """Initialize database and seed data on startup."""
     print("Initializing database...")
     init_db()
+    
+    # Initialize OPIK tracing if configured
+    try:
+        if settings.opik_api_key and settings.opik_workspace:
+            import opik
+            opik.configure(
+                api_key=settings.opik_api_key,
+                workspace=settings.opik_workspace
+            )
+            print(f"✓ Opik tracing initialized successfully")
+            print(f"  Workspace: {settings.opik_workspace}")
+            print(f"  Project: {settings.opik_project_name or 'default'}")
+            print(f"  OpenAI auto-tracking: Enabled (token usage, costs, LLM details)")
+        else:
+            print("⚠ Opik tracing not configured (missing OPIK_API_KEY or OPIK_WORKSPACE)")
+    except ImportError:
+        print("⚠ Opik package not installed. Install with: pip install opik")
+    except Exception as e:
+        print(f"⚠ Failed to initialize Opik: {str(e)}")
     
     from app.db import SessionLocal
     db = SessionLocal()

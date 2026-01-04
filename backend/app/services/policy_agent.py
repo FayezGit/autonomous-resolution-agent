@@ -10,6 +10,20 @@ from app.schemas import PolicyAgentOutput, VisionAgentOutput
 from app.config import settings
 from openai import OpenAI
 
+# Import OPIK tracking if available
+try:
+    from opik import track
+    from opik.integrations.openai import track_openai
+    OPIK_AVAILABLE = True
+except ImportError:
+    OPIK_AVAILABLE = False
+    def track(*args, **kwargs):
+        def decorator(func):
+            return func
+        return decorator
+    def track_openai(client):
+        return client  # No-op if OPIK not available
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,7 +41,7 @@ class PolicyAgent:
     
     @classmethod
     def _get_client(cls) -> OpenAI:
-        """Get or create OpenAI client."""
+        """Get or create OpenAI client with OPIK tracking."""
         if cls._client is None:
             api_key = settings.openai_api_key
             if not api_key:
@@ -35,7 +49,18 @@ class PolicyAgent:
                     "OpenAI API key not found. Please set OPENAI_API_KEY environment variable "
                     "or add it to .env file"
                 )
-            cls._client = OpenAI(api_key=api_key)
+            # Create OpenAI client
+            client = OpenAI(api_key=api_key)
+            # Wrap with OPIK tracking for automatic token usage and LLM details
+            if OPIK_AVAILABLE:
+                try:
+                    cls._client = track_openai(client)
+                    logger.info("[PolicyAgent] OpenAI client wrapped with OPIK tracking")
+                except Exception as e:
+                    logger.warning(f"[PolicyAgent] Failed to wrap OpenAI client with OPIK: {str(e)}")
+                    cls._client = client  # Fallback to unwrapped client
+            else:
+                cls._client = client
         return cls._client
     
     @classmethod
@@ -134,6 +159,7 @@ class PolicyAgent:
         )
     
     @staticmethod
+    @track(name="policy_agent_interpret", type="llm", project_name=settings.opik_project_name if OPIK_AVAILABLE else None, flush=True)
     def _interpret_policies_with_gpt4o(
         policy_texts: List[str],
         policy_titles: List[str],

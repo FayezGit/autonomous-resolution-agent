@@ -49,7 +49,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   return (
     <GlassContainer className="p-4">
       <label className="block text-sm font-medium mb-3 text-white">
-        Upload Image {maxImages === 1 ? '' : `(${images.length}/${maxImages})`} *
+        Upload Image *
       </label>
       <div className="space-y-4">
         {previews.length > 0 && (
@@ -83,7 +83,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
           >
             <Upload className="w-8 h-8" />
             <span>Click to upload image</span>
-            {maxImages > 1 && <span className="text-sm">(Max {maxImages} images)</span>}
           </button>
         )}
 

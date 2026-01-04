@@ -7,6 +7,19 @@ from sqlalchemy.orm import Session
 from app.models import Return, Order
 from app.schemas import ReturnCreate, ReturnResponse
 from app.services.returns_workflow import returns_workflow, ReturnProcessingState
+from app.config import settings
+
+# Import OPIK tracking if available
+try:
+    from opik import track
+    OPIK_AVAILABLE = True
+except ImportError:
+    OPIK_AVAILABLE = False
+    # Create a no-op decorator if OPIK is not available
+    def track(*args, **kwargs):
+        def decorator(func):
+            return func
+        return decorator
 
 
 class ReturnsService:
@@ -94,6 +107,7 @@ class ReturnsService:
         return return_obj
     
     @staticmethod
+    @track(name="process_ai_return", type="general", project_name=settings.opik_project_name if OPIK_AVAILABLE else None, flush=True)
     def _process_ai_return(
         db: Session,
         return_data: ReturnCreate,
@@ -168,6 +182,15 @@ class ReturnsService:
             
             db.add(return_obj)
             db.flush()
+            
+            # Flush OPIK traces to ensure they're sent immediately
+            if OPIK_AVAILABLE:
+                try:
+                    import opik
+                    opik.flush_tracker()
+                    logger.info(f"[ReturnsService] OPIK traces flushed for order {return_data.order_id}")
+                except Exception as flush_error:
+                    logger.warning(f"[ReturnsService] Failed to flush OPIK traces: {str(flush_error)}")
             
             return return_obj
             
